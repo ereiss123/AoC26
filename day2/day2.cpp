@@ -47,7 +47,7 @@ auto main(int argc, char *argv[]) -> int {
 
   int traveled{};
   char current = 'r';
-  for (char instruction : std::string_view(instructions)) {
+  for (const char &instruction : instructions) {
     traveled += calc_distance(current, instruction);
     current = instruction;
   }

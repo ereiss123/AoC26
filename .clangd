@@ -1,0 +1,8 @@
+CompileFlags:
+  Add:
+    - -std=c++23
+    - -Wall
+    - -Wextra
+Diagnostics:
+  ClangTidy:
+    Add: [modernize-*, bugprone-*, performance-*]

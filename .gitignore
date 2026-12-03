@@ -1,3 +1,9 @@
+# puzzle inputs
+*.txt
+
+# Notes
+Obsidian_Notes/**/*
+
 # Prerequisites
 *.d
 

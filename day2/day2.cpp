@@ -11,10 +11,10 @@
 using TableVec = std::vector<std::vector<int>>;
 auto calc_distance(char cur, char dest) -> int {
   // Generate a 2-dimensional vector of distances
-  std::unordered_map<char, int> waypoint_map = {{'r', 0}, {'o', 1}, {'y', 2},
-                                                {'g', 3}, {'b', 4}, {'v', 5}};
-  int cur_int = waypoint_map[cur];
-  int dest_int = waypoint_map[dest];
+  static const std::unordered_map<char, int> waypoint_map = {
+      {'r', 0}, {'o', 1}, {'y', 2}, {'g', 3}, {'b', 4}, {'v', 5}};
+  const int cur_int = waypoint_map.at(cur);
+  const int dest_int = waypoint_map.at(dest);
   int distance = dest_int - cur_int;
   if (distance <= 0) {
     distance += 6;

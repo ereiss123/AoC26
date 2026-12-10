@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <compare>
 #include <cstddef>
 #include <filesystem>
@@ -15,6 +16,10 @@ struct Cooridinate {
 
   auto operator+(const Cooridinate &rhs) const -> Cooridinate {
     return Cooridinate{.x = x + rhs.x, .y = y + rhs.y};
+  }
+
+  auto operator-(const Cooridinate &rhs) const -> Cooridinate {
+    return Cooridinate{.x = x - rhs.x, .y = y - rhs.y};
   }
 
   auto operator+=(const Cooridinate &rhs) -> Cooridinate & {
@@ -150,7 +155,7 @@ auto main(int argc, char *argv[]) -> int {
     return 1;
   }
 
-  auto part2 = argc > 2;
+  auto part2 = true;
 
   // Check if the file exists
   std::filesystem::path file_path{argv[1]};
@@ -176,19 +181,72 @@ auto main(int argc, char *argv[]) -> int {
 
   // Find squares
   std::vector<TreeSquare> found{};
-  for (int i = 0; i < num_rows; i++) {
-    for (int j = 0; j < num_cols; j++) {
-      if (forest[i][j] == '#') {
-        Cooridinate start{.x = i, .y = j};
-        auto horizontal = search_horizontal(forest, start);
-        auto vertical = search_vertical(forest, start);
-        auto diagonal = search_diagonal(forest, start);
-        // if one of the vectors is empty the cartesian product will be empty
-        for (const auto &[c1, c2, c3] :
-             std::views::cartesian_product(horizontal, vertical, diagonal)) {
-          TreeSquare candidate{std::array<Cooridinate, 4>{start, c1, c2, c3}};
-          if (is_square(candidate.corners) &&
-              !std::ranges::contains(found, candidate)) {
+  if (!part2) {
+    for (int i = 0; i < num_rows; i++) {
+      for (int j = 0; j < num_cols; j++) {
+        if (forest[i][j] == '#') {
+          Cooridinate start{.x = i, .y = j};
+          auto horizontal = search_horizontal(forest, start);
+          auto vertical = search_vertical(forest, start);
+          auto diagonal = search_diagonal(forest, start);
+          // if one of the vectors is empty the cartesian product will be empty
+          for (const auto &[c1, c2, c3] :
+               std::views::cartesian_product(horizontal, vertical, diagonal)) {
+            TreeSquare candidate{std::array<Cooridinate, 4>{start, c1, c2, c3}};
+            if (is_square(candidate.corners) &&
+                !std::ranges::contains(found, candidate)) {
+              found.push_back(candidate);
+            }
+          }
+        }
+      }
+    }
+  } else {
+    // I had to look up the best way to do this, but I am going to find all
+    // pairs of trees, calculate pair that would form the square, and see if
+    // those tress are in the forest. I am also tired, so we're doing this the
+    // naive way
+    std::vector<Cooridinate> tree_list{};
+    for (int i = 0; i < num_rows; i++) {
+      for (int j = 0; j < num_cols; j++) {
+        if (forest[i][j] == '#')
+          tree_list.push_back(Cooridinate{.x = i, .y = j});
+      }
+    }
+    // form the cartesian product and filter out pairs where both elements are
+    // the same
+    auto tree_pairs = std::views::cartesian_product(tree_list, tree_list) |
+                      std::views::filter([](const auto pair) -> auto {
+                        return std::get<0>(pair) < std::get<1>(pair);
+                      });
+    for (auto [p1, p2] : tree_pairs) {
+      // std::println("Checking cooridinate pairs ({},{}) and ({},{})", p1.x,
+      // p1.y,
+      //              p2.x, p2.y);
+      auto x_dist = p1.x - p2.x;
+      auto y_dist = p1.y - p2.y;
+      // Calculate the four other points
+      std::array<Cooridinate, 2> p3{};
+      std::array<Cooridinate, 2> p4{};
+      // Check perpendicular vectors
+      auto perp1 = Cooridinate{.x = -y_dist, .y = x_dist};
+      auto perp2 = Cooridinate{.x = y_dist, .y = -x_dist};
+      p3[0] = p1 + perp1;
+      p3[1] = p1 + perp2;
+      p4[0] = p2 + perp1;
+      p4[1] = p2 + perp2;
+      // std::println("Calculated [({},{}), ({},{})] and [({},{}), ({},{})]",
+      //              p3[0].x, p3[0].y, p4[0].x, p4[0].y, p3[1].x, p3[1].y,
+      //              p4[1].x, p4[1].y);
+      // check if the cooridinates are valid and the points are trees
+      for (int i = 0; i < 2; i++) {
+
+        if (p3[i].x >= 0 && p3[i].x < num_rows && p3[i].y >= 0 &&
+            p3[i].y < num_cols && forest[p3[i].x][p3[i].y] == '#' &&
+            p4[i].x >= 0 && p4[i].x < num_rows && p4[i].y >= 0 &&
+            p4[i].y < num_cols && forest[p4[i].x][p4[i].y] == '#') {
+          TreeSquare candidate{.corners = {p1, p2, p3[i], p4[i]}};
+          if (!std::ranges::contains(found, candidate)) {
             found.push_back(candidate);
           }
         }
